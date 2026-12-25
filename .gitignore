@@ -1,0 +1,26 @@
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Dependencies and build output
+node_modules/
+dist/
+
+# Logs and operating-system files
+*.log
+.DS_Store
+Thumbs.db
+
+# Local backup and unused configuration
+backend/backend/
+backend/prisma/schema.backup.prisma
+
+# Local diagnostic and authentication test files
+backend/check-cart.ts
+backend/check-users.ts
+frontend/src/McpTokenTest.tsx
+
+# Development-only test seed
+backend/prisma/seed-test-user.ts
