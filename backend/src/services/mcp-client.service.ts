@@ -1,8 +1,21 @@
-
 import {
   Client,
   StreamableHTTPClientTransport,
 } from "@modelcontextprotocol/client";
+
+function getMcpUrl(): URL {
+  const configuredUrl = process.env.MCP_SERVER_URL;
+
+  if (configuredUrl) {
+    return new URL(configuredUrl);
+  }
+
+  if (process.env.VERCEL_URL) {
+    return new URL(`https://${process.env.VERCEL_URL}/mcp`);
+  }
+
+  return new URL("http://localhost:4000/mcp");
+}
 
 export async function callMcpTool(
   accessToken: string,
@@ -14,16 +27,13 @@ export async function callMcpTool(
     version: "1.0.0",
   });
 
-  const transport = new StreamableHTTPClientTransport(
-    new URL("http://localhost:4000/mcp"),
-    {
-      requestInit: {
-        headers: {
-          Authorization: `Bearer ${accessToken}`,
-        },
+  const transport = new StreamableHTTPClientTransport(getMcpUrl(), {
+    requestInit: {
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
       },
-    }
-  );
+    },
+  });
 
   try {
     await client.connect(transport);
