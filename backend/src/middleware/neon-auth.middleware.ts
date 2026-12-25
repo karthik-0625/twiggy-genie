@@ -1,21 +1,32 @@
-
 import type { NextFunction, Request, Response } from "express";
-import {
-  createRemoteJWKSet,
-  jwtVerify,
-  type JWTPayload,
-} from "jose";
+import type { JWTPayload } from "jose";
 
 const NEON_AUTH_URL =
   "https://ep-flat-dream-bnwmtnfy.neonauth.c-10.us-east-2.aws.neon.tech/neondb/auth";
-  const NEON_AUTH_ISSUER =
+const NEON_AUTH_ISSUER =
   "https://ep-flat-dream-bnwmtnfy.neonauth.c-10.us-east-2.aws.neon.tech";
 
-const JWKS_URL = new URL(
-  `${NEON_AUTH_URL}/.well-known/jwks.json`
-);
+const JWKS_URL = new URL(`${NEON_AUTH_URL}/.well-known/jwks.json`);
 
-const JWKS = createRemoteJWKSet(JWKS_URL);
+type JoseModule = typeof import("jose");
+
+// Keep jose as a native runtime import. TypeScript otherwise rewrites import()
+// to require() under this CommonJS backend, but jose v6 is ESM-only.
+const loadJose = new Function(
+  "specifier",
+  "return import(specifier)"
+) as (specifier: string) => Promise<JoseModule>;
+
+let jwksPromise:
+  | Promise<ReturnType<JoseModule["createRemoteJWKSet"]>>
+  | undefined;
+
+function getJwks(): Promise<ReturnType<JoseModule["createRemoteJWKSet"]>> {
+  jwksPromise ??= loadJose().then(({ createRemoteJWKSet }) =>
+    createRemoteJWKSet(JWKS_URL)
+  );
+  return jwksPromise;
+}
 
 export interface NeonAuthPayload extends JWTPayload {
   sub: string;
@@ -57,7 +68,9 @@ export async function requireNeonAuth(
   }
 
   try {
-    const { payload } = await jwtVerify(token, JWKS, {
+    const jose = await loadJose();
+    const JWKS = await getJwks();
+    const { payload } = await jose.jwtVerify(token, JWKS, {
       issuer: NEON_AUTH_ISSUER,
     });
 
