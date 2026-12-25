@@ -21,10 +21,10 @@ let jwksPromise:
   | Promise<ReturnType<JoseModule["createRemoteJWKSet"]>>
   | undefined;
 
-function getJwks(): Promise<ReturnType<JoseModule["createRemoteJWKSet"]>> {
-  jwksPromise ??= loadJose().then(({ createRemoteJWKSet }) =>
-    createRemoteJWKSet(JWKS_URL)
-  );
+function getJwks(
+  jose: JoseModule
+): Promise<ReturnType<JoseModule["createRemoteJWKSet"]>> {
+  jwksPromise ??= Promise.resolve(jose.createRemoteJWKSet(JWKS_URL));
   return jwksPromise;
 }
 
@@ -68,8 +68,8 @@ export async function requireNeonAuth(
   }
 
   try {
-    const jose = await loadJose();
-    const JWKS = await getJwks();
+    const jose = await loadJose("jose");
+    const JWKS = await getJwks(jose);
     const { payload } = await jose.jwtVerify(token, JWKS, {
       issuer: NEON_AUTH_ISSUER,
     });
