@@ -760,12 +760,13 @@ function App() {
         document.body.appendChild(script);
       });
       const loaded = await loadRazorpay();
-      if (!loaded || !window.Razorpay) {
+      const RazorpayConstructor = window.Razorpay;
+      if (!loaded || !RazorpayConstructor) {
         throw new Error("Unable to load Razorpay Checkout. Please try again.");
       }
 
       await new Promise<void>((resolve, reject) => {
-        const checkout = new window.Razorpay({
+        const checkout = new RazorpayConstructor({
           key: created.data.keyId,
           amount: created.data.amount,
           currency: created.data.currency,
