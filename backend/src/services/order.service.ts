@@ -438,3 +438,35 @@ export async function getUserOrders(
     },
   };
 }
+
+// ======================================================
+// SINGLE ORDER TRACKING DETAILS
+// Read-only and restricted to the owning customer.
+// ======================================================
+
+export async function getUserOrderById(
+  userId: string,
+  orderId: string,
+) {
+  const order = await prisma.order.findFirst({
+    where: {
+      id: orderId,
+      userId,
+    },
+    include: {
+      items: true,
+      fulfillments: {
+        include: {
+          items: true,
+        },
+      },
+      payment: true,
+    },
+  });
+
+  if (!order) {
+    throw new CheckoutError("Order not found.", 404);
+  }
+
+  return order;
+}
