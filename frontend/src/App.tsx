@@ -80,20 +80,21 @@ const restaurantPhotos = [
   "photo-1546069901-ba9599a7e63c",
   "photo-1513104890138-7c749659a591",
   "photo-1540189549336-e6e99c3679fe",
-  "photo-1559847844-5315695dadae",
   "photo-1565299624946-b28f40a0ae38",
   "photo-1547592180-85f173990554",
   "photo-1512621776951-a57141f2e3f1",
   "photo-1504674900247-0877df9cc836",
   "photo-1569718212165-3a8278d5f624",
   "photo-1555939594-58d7cb561ad1",
-  "photo-1515003197210-e0cd7184f8b5",
 ];
 
+const FALLBACK_RESTAURANT_IMAGE =
+  "https://images.unsplash.com/photo-1540189549336-e6e99c3679fe?auto=format&fit=crop&w=1000&q=80";
+
 function restaurantImage(cityName: City, index: number) {
-  const cityOffset = cities.indexOf(cityName) * 3;
+  const cityOffset = cities.indexOf(cityName) * 2;
   const photo = restaurantPhotos[(index + cityOffset) % restaurantPhotos.length];
-  return `https://images.unsplash.com/${photo}?auto=format&fit=crop&w=1000&q=85`;
+  return `https://images.unsplash.com/${photo}?auto=format&fit=crop&w=1000&q=80`;
 }
 
 function formatINR(value: string | number) {
@@ -923,25 +924,46 @@ setOrdersTotalPages(1);
             <span className="chevron">{cityPickerOpen ? "⌃" : "⌄"}</span>
           </button>
           {cityPickerOpen && (
-            <div className="city-picker-panel">
-              <div className="city-picker-heading">
-                <strong>Choose your city</strong>
-                <span>Explore restaurants near you</span>
-              </div>
-              <div className="city-picker-grid">
-                {cities.map((cityName, index) => (
+            <div className="city-picker-backdrop" onClick={() => setCityPickerOpen(false)}>
+              <section
+                className="city-picker-panel"
+                role="dialog"
+                aria-modal="true"
+                aria-label="Choose your city"
+                onClick={(event) => event.stopPropagation()}
+              >
+                <div className="city-picker-heading">
+                  <div>
+                    <span className="city-picker-eyebrow">YOUR LOCATION</span>
+                    <h2>Where are you ordering from?</h2>
+                    <p>Choose a city to discover local restaurants.</p>
+                  </div>
                   <button
+                    className="city-picker-close"
                     type="button"
-                    key={cityName}
-                    className={`city-option ${city === cityName ? "selected" : ""}`}
-                    onClick={() => handleCityChange(cityName)}
-                  >
-                    <span className="city-option-icon">{["🌆", "🌳", "🏖️", "🌉", "🏛️", "🏙️"][index]}</span>
-                    <span>{cityName}</span>
-                    {city === cityName && <span className="city-option-check">✓</span>}
-                  </button>
-                ))}
-              </div>
+                    aria-label="Close city selector"
+                    onClick={() => setCityPickerOpen(false)}
+                  >×</button>
+                </div>
+                <div className="city-picker-grid">
+                  {cities.map((cityName) => (
+                    <button
+                      type="button"
+                      key={cityName}
+                      className={`city-option ${city === cityName ? "selected" : ""}`}
+                      onClick={() => handleCityChange(cityName)}
+                    >
+                      <span className="city-option-marker">{cityName.slice(0, 1)}</span>
+                      <span className="city-option-label">
+                        <strong>{cityName}</strong>
+                        <small>India</small>
+                      </span>
+                      {city === cityName && <span className="city-option-check">✓</span>}
+                    </button>
+                  ))}
+                </div>
+                <div className="city-picker-footer">Your restaurant listings update when you select a city.</div>
+              </section>
             </div>
           )}
         </div>
@@ -1099,14 +1121,17 @@ setOrdersTotalPages(1);
                     className="restaurant-card"
                     key={restaurant.id}
                   >
-                    <div
-                      className="restaurant-art"
-                      role="img"
-                      aria-label={`${restaurant.name} restaurant food photography`}
-                      style={{
-                        backgroundImage: `linear-gradient(180deg, rgba(0,0,0,0.08), rgba(0,0,0,0.12)), url("${restaurantImage(city, index)}")`,
-                      }}
-                    >
+                    <div className="restaurant-art">
+                      <img
+                        className="restaurant-photo"
+                        src={restaurantImage(city, index)}
+                        alt={`${restaurant.name} food`}
+                        loading="lazy"
+                        onError={(event) => {
+                          event.currentTarget.onerror = null;
+                          event.currentTarget.src = FALLBACK_RESTAURANT_IMAGE;
+                        }}
+                      />
                       <span className="offer-tag">
                         {restaurant.isOpen ? "OPEN NOW" : "CLOSED"}
                       </span>
