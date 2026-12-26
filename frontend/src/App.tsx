@@ -1060,7 +1060,7 @@ setOrdersTotalPages(1);
           {!loading && !error && (
             <>
               <div className="restaurant-grid">
-                {filteredRestaurants.map((restaurant, index) => (
+                {filteredRestaurants.map((restaurant) => (
                   <article
                     className="restaurant-card"
                     key={restaurant.id}
