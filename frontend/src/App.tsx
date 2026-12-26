@@ -80,6 +80,18 @@ const colors = [
 
 const foodEmojis = ["🍛", "🥗", "🍕", "🥘", "🍔", "🍜"];
 
+function restaurantImage(cuisine: string) {
+  const value = cuisine.toLowerCase();
+  if (value.includes("biryani")) return "https://images.unsplash.com/photo-1563379091339-03246963d51a?auto=format&fit=crop&w=1000&q=85";
+  if (value.includes("south indian") || value.includes("dosa") || value.includes("tiffin")) return "https://images.unsplash.com/photo-1630383249896-424e482df921?auto=format&fit=crop&w=1000&q=85";
+  if (value.includes("north indian") || value.includes("punjabi") || value.includes("mughlai")) return "https://images.unsplash.com/photo-1603894584373-5ac82b2ae398?auto=format&fit=crop&w=1000&q=85";
+  if (value.includes("seafood") || value.includes("fish")) return "https://images.unsplash.com/photo-1559737558-2f5a35f4523b?auto=format&fit=crop&w=1000&q=85";
+  if (value.includes("chinese") || value.includes("asian")) return "https://images.unsplash.com/photo-1563245372-f21724e3856d?auto=format&fit=crop&w=1000&q=85";
+  if (value.includes("dessert") || value.includes("sweet") || value.includes("bakery")) return "https://images.unsplash.com/photo-1488477181946-6428a0291777?auto=format&fit=crop&w=1000&q=85";
+  if (value.includes("fast food") || value.includes("burger") || value.includes("pizza")) return "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=1000&q=85";
+  return "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=1000&q=85";
+}
+
 function formatINR(value: string | number) {
   return new Intl.NumberFormat("en-IN", {
     style: "currency",
@@ -946,8 +958,7 @@ setOrdersTotalPages(1);
           >
             {authPending
               ? "..."
-              : authSession?.user?.name?.charAt(0).toUpperCase() ||
-              "K"}
+              : authSession?.user?.name?.trim()?.charAt(0).toUpperCase() || "👤"}
           </button>
         </div>
       </header>
@@ -1066,16 +1077,16 @@ setOrdersTotalPages(1);
                     key={restaurant.id}
                   >
                     <div
-                      className={`restaurant-art ${colors[index % colors.length]
-                        }`}
+                      className="restaurant-art"
+                      role="img"
+                      aria-label={`${restaurant.cuisine} food photography`}
+                      style={{
+                        backgroundImage: `linear-gradient(180deg, rgba(0,0,0,0.08), rgba(0,0,0,0.12)), url("${restaurantImage(restaurant.cuisine)}")`,
+                      }}
                     >
                       <span className="offer-tag">
                         {restaurant.isOpen ? "OPEN NOW" : "CLOSED"}
                       </span>
-                      <span className="restaurant-emoji">
-                        {foodEmojis[index % foodEmojis.length]}
-                      </span>
-                      <span className="art-sparkle">✦</span>
                     </div>
 
                     <div className="restaurant-info">
