@@ -308,3 +308,15 @@ export function getUserOrders(page = 1, limit = 10) {
     true,
   );
 }
+
+export function getUserOrder(orderId: string) {
+  return request<{
+    success: boolean;
+    message: string;
+    data: OrderHistoryOrder;
+  }>(
+    `/api/orders/${encodeURIComponent(orderId)}`,
+    {},
+    true,
+  );
+}
