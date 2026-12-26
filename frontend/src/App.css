@@ -2060,3 +2060,100 @@
     grid-template-columns: 1fr;
   }
 }
+
+
+/* Simplified header city selector and reliable image layout */
+.delivery-location-wrap,
+.city-picker-backdrop,
+.city-picker-panel {
+  display: none !important;
+}
+
+.city-select-control {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 185px;
+  padding: 7px 12px;
+  border: 1px solid #ece9e4;
+  border-radius: 12px;
+  background: #fff;
+  cursor: pointer;
+  transition: border-color .18s ease, box-shadow .18s ease;
+}
+.city-select-control:hover,
+.city-select-control:focus-within {
+  border-color: #c9bda9;
+  box-shadow: 0 3px 12px rgba(34, 28, 20, .06);
+}
+.city-select-control .location-pin {
+  color: #9b7650;
+  font-size: 21px;
+}
+.city-select-control .delivery-location-copy {
+  flex: 1;
+  min-width: 0;
+}
+.city-select-control .delivery-location-copy small {
+  margin-bottom: 2px;
+  font-size: 8px;
+  letter-spacing: 1.1px;
+}
+.city-select-control .city-select {
+  display: block;
+  width: 100%;
+  max-width: 150px;
+  padding: 0 18px 0 0;
+  border: 0;
+  outline: 0;
+  appearance: none;
+  background: transparent;
+  color: #222;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 750;
+  cursor: pointer;
+}
+.city-select-control .chevron {
+  font-size: 15px;
+  pointer-events: none;
+}
+
+.restaurant-art {
+  position: relative !important;
+  height: 190px !important;
+  min-height: 190px;
+  overflow: hidden !important;
+  background: linear-gradient(135deg, #f3eee7, #e5ddd2) !important;
+}
+.restaurant-photo {
+  position: absolute !important;
+  inset: 0 !important;
+  z-index: 0;
+  display: block !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 190px;
+  object-fit: cover !important;
+  object-position: center !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+}
+.restaurant-art::after {
+  z-index: 1;
+  pointer-events: none;
+}
+.restaurant-art .offer-tag {
+  z-index: 2;
+}
+.restaurant-art-fallback::before {
+  content: "Fresh food, made with care";
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding-top: 60px;
+  color: #75624d;
+  font-size: 12px;
+  font-weight: 700;
+}
