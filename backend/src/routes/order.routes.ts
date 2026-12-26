@@ -9,6 +9,8 @@ import {
   advanceDemoOrderStatus,
   createCodOrder,
   getCheckoutQuote,
+  createRazorpayPaymentOrder,
+  verifyRazorpayPayment,
   getUserOrderById,
   getUserOrders,
 } from "../services/order.service";
@@ -170,6 +172,45 @@ router.post("/cod", async (req, res, next) => {
     handleRouteError(error, res, next);
   }
 });
+
+
+// POST /api/orders/razorpay/create
+router.post("/razorpay/create", async (req, res, next) => {
+  try {
+    const parsed = checkoutSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ success: false, message: "Invalid checkout details.", errors: parsed.error.flatten() });
+      return;
+    }
+    const userId = await getUserId(req);
+    const paymentOrder = await createRazorpayPaymentOrder(userId, parsed.data);
+    res.status(201).json({ success: true, message: "Razorpay payment order created.", data: paymentOrder });
+  } catch (error) {
+    handleRouteError(error, res, next);
+  }
+});
+
+// POST /api/orders/razorpay/verify
+router.post("/razorpay/verify", async (req, res, next) => {
+  try {
+    const parsed = z.object({
+      orderId: z.string().trim().min(1),
+      razorpayOrderId: z.string().trim().min(1),
+      razorpayPaymentId: z.string().trim().min(1),
+      razorpaySignature: z.string().trim().min(1),
+    }).safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ success: false, message: "Invalid payment verification details.", errors: parsed.error.flatten() });
+      return;
+    }
+    const userId = await getUserId(req);
+    const order = await verifyRazorpayPayment(userId, parsed.data);
+    res.status(200).json({ success: true, message: "Payment verified and order placed successfully.", data: order });
+  } catch (error) {
+    handleRouteError(error, res, next);
+  }
+});
+
 // POST /api/orders/quote
 router.post("/quote", async (req, res, next) => {
   try {
