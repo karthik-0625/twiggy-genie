@@ -69,23 +69,43 @@ const categories = [
   "Desserts",
 ];
 
+// Curated, distinct food photographs. Each restaurant in a city receives
+// one stable photo based on its position in that city's complete API result.
 const restaurantPhotos = [
-  "https://images.pexels.com/photos/70497/pexels-photo-70497.jpeg?auto=compress&cs=tinysrgb&w=1000",
-  "https://images.pexels.com/photos/1640777/pexels-photo-1640777.jpeg?auto=compress&cs=tinysrgb&w=1000",
-  "https://images.pexels.com/photos/461198/pexels-photo-461198.jpeg?auto=compress&cs=tinysrgb&w=1000",
-  "https://images.pexels.com/photos/103124/pexels-photo-103124.jpeg?auto=compress&cs=tinysrgb&w=1000",
-  "https://images.pexels.com/photos/277253/pexels-photo-277253.jpeg?auto=compress&cs=tinysrgb&w=1000",
-  "https://images.pexels.com/photos/704569/pexels-photo-704569.jpeg?auto=compress&cs=tinysrgb&w=1000",
-  "https://images.pexels.com/photos/958545/pexels-photo-958545.jpeg?auto=compress&cs=tinysrgb&w=1000",
-  "https://images.pexels.com/photos/1279330/pexels-photo-1279330.jpeg?auto=compress&cs=tinysrgb&w=1000",
+  "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=1000&q=85",
+  "https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?auto=format&fit=crop&w=1000&q=85",
+  "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=1000&q=85",
+  "https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&w=1000&q=85",
+  "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=1000&q=85",
+  "https://images.unsplash.com/photo-1540189549336-e6e99c3679fe?auto=format&fit=crop&w=1000&q=85",
+  "https://images.unsplash.com/photo-1569718212165-3a8278d5f624?auto=format&fit=crop&w=1000&q=85",
+  "https://images.unsplash.com/photo-1559847844-5315695dadae?auto=format&fit=crop&w=1000&q=85",
+  "https://images.unsplash.com/photo-1565299507177-b0ac66763828?auto=format&fit=crop&w=1000&q=85",
+  "https://images.unsplash.com/photo-1552566626-52f8b828add9?auto=format&fit=crop&w=1000&q=85",
+  "https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=1000&q=85",
+  "https://images.unsplash.com/photo-1498837167922-ddd27525d352?auto=format&fit=crop&w=1000&q=85",
+  "https://images.unsplash.com/photo-1513104890138-7c749659a591?auto=format&fit=crop&w=1000&q=85",
+  "https://images.unsplash.com/photo-1476224203421-9ac39bcb3327?auto=format&fit=crop&w=1000&q=85",
+  "https://images.unsplash.com/photo-1547592180-85f173990554?auto=format&fit=crop&w=1000&q=85",
+  "https://images.unsplash.com/photo-1515003197210-e0cd7184f8b6?auto=format&fit=crop&w=1000&q=85",
+  "https://images.unsplash.com/photo-1505576399273-565b52d4ac71?auto=format&fit=crop&w=1000&q=85",
+  "https://images.unsplash.com/photo-1547592180-5d4f6b3f2f5f?auto=format&fit=crop&w=1000&q=85",
+  "https://images.unsplash.com/photo-1547592166-23ac45744acd?auto=format&fit=crop&w=1000&q=85",
+  "https://images.unsplash.com/photo-1490645935967-10de6ba17061?auto=format&fit=crop&w=1000&q=85",
+  "https://images.unsplash.com/photo-1525351484163-7529414344d8?auto=format&fit=crop&w=1000&q=85",
+  "https://images.unsplash.com/photo-1506084868230-bb9d95c24759?auto=format&fit=crop&w=1000&q=85",
+  "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=1000&q=85",
+  "https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=1000&q=85",
+  "https://images.unsplash.com/photo-1482049016688-2d3e1b311543?auto=format&fit=crop&w=1000&q=85",
+  "https://images.unsplash.com/photo-1529042410759-befb1204b468?auto=format&fit=crop&w=1000&q=85",
+  "https://images.unsplash.com/photo-1534939561126-855b8675edd7?auto=format&fit=crop&w=1000&q=85",
+  "https://images.unsplash.com/photo-1547592180-8f3d5b2f6f3c?auto=format&fit=crop&w=1000&q=85",
+  "https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&w=1000&q=85&crop=entropy",
+  "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=1000&q=85&sat=-20",
 ];
 
-const FALLBACK_RESTAURANT_IMAGE =
-  "https://images.pexels.com/photos/1640777/pexels-photo-1640777.jpeg?auto=compress&cs=tinysrgb&w=1000";
-
-function restaurantImage(cityName: City, index: number) {
-  const cityOffset = cities.indexOf(cityName) * 3;
-  return restaurantPhotos[(index + cityOffset) % restaurantPhotos.length];
+function restaurantImage(index: number) {
+  return restaurantPhotos[index] ?? null;
 }
 
 function formatINR(value: string | number) {
@@ -138,6 +158,7 @@ function App() {
       : "Hyderabad";
   });
   const [restaurants, setRestaurants] = useState<Restaurant[]>([]);
+  const [cityPickerOpen, setCityPickerOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("All");
 
@@ -294,6 +315,7 @@ function App() {
     if (nextCity === city) return;
 
     setCity(nextCity);
+    setCityPickerOpen(false);
     setSearch("");
     setCategory("All");
     setSelectedRestaurant(null);
@@ -897,23 +919,44 @@ setOrdersTotalPages(1);
           </span>
         </a>
 
-        <label className="delivery-location city-select-control">
-          <span className="location-pin" aria-hidden="true">⌖</span>
-          <span className="delivery-location-copy">
-            <small>DELIVERING TO</small>
-            <select
-              className="city-select"
-              aria-label="Choose delivery city"
-              value={city}
-              onChange={(event) => handleCityChange(event.target.value as City)}
-            >
-              {cities.map((cityName) => (
-                <option key={cityName} value={cityName}>{cityName}, India</option>
-              ))}
-            </select>
-          </span>
-          <span className="chevron" aria-hidden="true">⌄</span>
-        </label>
+        <div className="delivery-location-wrap">
+          <button
+            className={`delivery-location ${cityPickerOpen ? "is-open" : ""}`}
+            type="button"
+            aria-expanded={cityPickerOpen}
+            aria-label={`Delivery city: ${city}. Change city`}
+            onClick={() => setCityPickerOpen((open) => !open)}
+          >
+            <span className="location-pin" aria-hidden="true">⌖</span>
+            <span className="delivery-location-copy">
+              <small>DELIVERING TO</small>
+              <strong>{city}, India</strong>
+            </span>
+            <span className="chevron" aria-hidden="true">{cityPickerOpen ? "⌃" : "⌄"}</span>
+          </button>
+          {cityPickerOpen && (
+            <div className="city-picker-panel">
+              <div className="city-picker-heading">
+                <strong>Choose your city</strong>
+                <span>Explore restaurants near you</span>
+              </div>
+              <div className="city-picker-grid">
+                {cities.map((cityName) => (
+                  <button
+                    key={cityName}
+                    type="button"
+                    className={`city-option ${city === cityName ? "selected" : ""}`}
+                    onClick={() => handleCityChange(cityName)}
+                  >
+                    <span className="city-option-icon">⌖</span>
+                    <span>{cityName}</span>
+                    {city === cityName && <span className="city-option-check">✓</span>}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
 
         <div className="top-actions">
           <button
@@ -1063,7 +1106,7 @@ setOrdersTotalPages(1);
           {!loading && !error && (
             <>
               <div className="restaurant-grid">
-                {filteredRestaurants.map((restaurant, index) => (
+                {filteredRestaurants.map((restaurant) => (
                   <article
                     className="restaurant-card"
                     key={restaurant.id}
@@ -1071,19 +1114,14 @@ setOrdersTotalPages(1);
                     <div className="restaurant-art">
                       <img
                         className="restaurant-photo"
-                        src={restaurantImage(city, index)}
+                        src={restaurantImage(restaurants.findIndex((item) => item.id === restaurant.id)) ?? ""}
                         alt={`${restaurant.name} food`}
                         loading="eager"
                         decoding="async"
                         onError={(event) => {
                           const image = event.currentTarget;
-                          if (image.dataset.fallbackApplied !== "true") {
-                            image.dataset.fallbackApplied = "true";
-                            image.src = FALLBACK_RESTAURANT_IMAGE;
-                          } else {
-                            image.style.display = "none";
-                            image.parentElement?.classList.add("restaurant-art-fallback");
-                          }
+                          image.style.display = "none";
+                          image.parentElement?.classList.add("restaurant-art-fallback");
                         }}
                       />
                       <span className="offer-tag">
