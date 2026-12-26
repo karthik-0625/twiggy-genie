@@ -470,3 +470,84 @@ export async function getUserOrderById(
 
   return order;
 }
+
+// ======================================================
+// DEMO ORDER STATUS SIMULATOR
+// Advances only the authenticated owner's COD order.
+// This is for demonstration; it is not a restaurant update.
+// ======================================================
+
+export async function advanceDemoOrderStatus(
+  userId: string,
+  orderId: string,
+) {
+  return prisma.$transaction(async (tx) => {
+    const order = await tx.order.findFirst({
+      where: { id: orderId, userId },
+      include: { fulfillments: true, payment: true },
+    });
+
+    if (!order) {
+      throw new CheckoutError("Order not found.", 404);
+    }
+    if (order.payment?.method !== PaymentMethod.COD) {
+      throw new CheckoutError("Demo tracking is available only for COD orders.", 400);
+    }
+    if (order.status === OrderStatus.CANCELLED) {
+      throw new CheckoutError("A cancelled order cannot be advanced.", 400);
+    }
+    if (order.status === OrderStatus.DELIVERED) {
+      throw new CheckoutError("This order is already delivered.", 400);
+    }
+    if (order.fulfillments.length === 0) {
+      throw new CheckoutError("This order has no restaurant fulfilments.", 400);
+    }
+
+    const fulfillmentSteps = [
+      FulfillmentStatus.PLACED,
+      FulfillmentStatus.ACCEPTED,
+      FulfillmentStatus.PREPARING,
+      FulfillmentStatus.READY_FOR_PICKUP,
+      FulfillmentStatus.OUT_FOR_DELIVERY,
+      FulfillmentStatus.DELIVERED,
+    ];
+    const nextStatus = (current: FulfillmentStatus) => {
+      const index = fulfillmentSteps.indexOf(current);
+      return index >= 0 && index < fulfillmentSteps.length - 1
+        ? fulfillmentSteps[index + 1]
+        : current;
+    };
+
+    for (const fulfillment of order.fulfillments) {
+      await tx.orderFulfillment.update({
+        where: { id: fulfillment.id },
+        data: { status: nextStatus(fulfillment.status) },
+      });
+    }
+
+    const nextFulfillmentStatus = nextStatus(order.fulfillments[0].status);
+    const orderStatusByFulfillment: Record<FulfillmentStatus, OrderStatus> = {
+      PLACED: OrderStatus.PLACED,
+      ACCEPTED: OrderStatus.ACCEPTED,
+      PREPARING: OrderStatus.PREPARING,
+      READY_FOR_PICKUP: OrderStatus.PREPARING,
+      OUT_FOR_DELIVERY: OrderStatus.OUT_FOR_DELIVERY,
+      DELIVERED: OrderStatus.DELIVERED,
+      CANCELLED: OrderStatus.CANCELLED,
+    };
+
+    await tx.order.update({
+      where: { id: order.id },
+      data: { status: orderStatusByFulfillment[nextFulfillmentStatus] },
+    });
+
+    return tx.order.findUniqueOrThrow({
+      where: { id: order.id },
+      include: {
+        items: true,
+        fulfillments: { include: { items: true } },
+        payment: true,
+      },
+    });
+  });
+}
