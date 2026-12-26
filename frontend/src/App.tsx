@@ -70,31 +70,22 @@ const categories = [
 ];
 
 const restaurantPhotos = [
-  "photo-1563379091339-03246963d51a",
-  "photo-1630383249896-424e482df921",
-  "photo-1603894584373-5ac82b2ae398",
-  "photo-1559737558-2f5a35f4523b",
-  "photo-1563245372-f21724e3856d",
-  "photo-1488477181946-6428a0291777",
-  "photo-1568901346375-23c9450c58cd",
-  "photo-1546069901-ba9599a7e63c",
-  "photo-1513104890138-7c749659a591",
-  "photo-1540189549336-e6e99c3679fe",
-  "photo-1565299624946-b28f40a0ae38",
-  "photo-1547592180-85f173990554",
-  "photo-1512621776951-a57141f2e3f1",
-  "photo-1504674900247-0877df9cc836",
-  "photo-1569718212165-3a8278d5f624",
-  "photo-1555939594-58d7cb561ad1",
+  "https://images.pexels.com/photos/70497/pexels-photo-70497.jpeg?auto=compress&cs=tinysrgb&w=1000",
+  "https://images.pexels.com/photos/1640777/pexels-photo-1640777.jpeg?auto=compress&cs=tinysrgb&w=1000",
+  "https://images.pexels.com/photos/461198/pexels-photo-461198.jpeg?auto=compress&cs=tinysrgb&w=1000",
+  "https://images.pexels.com/photos/103124/pexels-photo-103124.jpeg?auto=compress&cs=tinysrgb&w=1000",
+  "https://images.pexels.com/photos/277253/pexels-photo-277253.jpeg?auto=compress&cs=tinysrgb&w=1000",
+  "https://images.pexels.com/photos/704569/pexels-photo-704569.jpeg?auto=compress&cs=tinysrgb&w=1000",
+  "https://images.pexels.com/photos/958545/pexels-photo-958545.jpeg?auto=compress&cs=tinysrgb&w=1000",
+  "https://images.pexels.com/photos/1279330/pexels-photo-1279330.jpeg?auto=compress&cs=tinysrgb&w=1000",
 ];
 
 const FALLBACK_RESTAURANT_IMAGE =
-  "https://images.unsplash.com/photo-1540189549336-e6e99c3679fe?auto=format&fit=crop&w=1000&q=80";
+  "https://images.pexels.com/photos/1640777/pexels-photo-1640777.jpeg?auto=compress&cs=tinysrgb&w=1000";
 
 function restaurantImage(cityName: City, index: number) {
-  const cityOffset = cities.indexOf(cityName) * 2;
-  const photo = restaurantPhotos[(index + cityOffset) % restaurantPhotos.length];
-  return `https://images.unsplash.com/${photo}?auto=format&fit=crop&w=1000&q=80`;
+  const cityOffset = cities.indexOf(cityName) * 3;
+  return restaurantPhotos[(index + cityOffset) % restaurantPhotos.length];
 }
 
 function formatINR(value: string | number) {
@@ -147,7 +138,6 @@ function App() {
       : "Hyderabad";
   });
   const [restaurants, setRestaurants] = useState<Restaurant[]>([]);
-  const [cityPickerOpen, setCityPickerOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("All");
 
@@ -304,7 +294,6 @@ function App() {
     if (nextCity === city) return;
 
     setCity(nextCity);
-    setCityPickerOpen(false);
     setSearch("");
     setCategory("All");
     setSelectedRestaurant(null);
@@ -908,65 +897,23 @@ setOrdersTotalPages(1);
           </span>
         </a>
 
-        <div className="delivery-location-wrap">
-          <button
-            className={`delivery-location ${cityPickerOpen ? "is-open" : ""}`}
-            type="button"
-            aria-label="Choose delivery city"
-            aria-expanded={cityPickerOpen}
-            onClick={() => setCityPickerOpen((open) => !open)}
-          >
-            <span className="location-pin">⌖</span>
-            <span className="delivery-location-copy">
-              <small>DELIVERING TO</small>
-              <strong>{city}, India</strong>
-            </span>
-            <span className="chevron">{cityPickerOpen ? "⌃" : "⌄"}</span>
-          </button>
-          {cityPickerOpen && (
-            <div className="city-picker-backdrop" onClick={() => setCityPickerOpen(false)}>
-              <section
-                className="city-picker-panel"
-                role="dialog"
-                aria-modal="true"
-                aria-label="Choose your city"
-                onClick={(event) => event.stopPropagation()}
-              >
-                <div className="city-picker-heading">
-                  <div>
-                    <span className="city-picker-eyebrow">YOUR LOCATION</span>
-                    <h2>Where are you ordering from?</h2>
-                    <p>Choose a city to discover local restaurants.</p>
-                  </div>
-                  <button
-                    className="city-picker-close"
-                    type="button"
-                    aria-label="Close city selector"
-                    onClick={() => setCityPickerOpen(false)}
-                  >×</button>
-                </div>
-                <div className="city-picker-grid">
-                  {cities.map((cityName) => (
-                    <button
-                      type="button"
-                      key={cityName}
-                      className={`city-option ${city === cityName ? "selected" : ""}`}
-                      onClick={() => handleCityChange(cityName)}
-                    >
-                      <span className="city-option-marker">{cityName.slice(0, 1)}</span>
-                      <span className="city-option-label">
-                        <strong>{cityName}</strong>
-                        <small>India</small>
-                      </span>
-                      {city === cityName && <span className="city-option-check">✓</span>}
-                    </button>
-                  ))}
-                </div>
-                <div className="city-picker-footer">Your restaurant listings update when you select a city.</div>
-              </section>
-            </div>
-          )}
-        </div>
+        <label className="delivery-location city-select-control">
+          <span className="location-pin" aria-hidden="true">⌖</span>
+          <span className="delivery-location-copy">
+            <small>DELIVERING TO</small>
+            <select
+              className="city-select"
+              aria-label="Choose delivery city"
+              value={city}
+              onChange={(event) => handleCityChange(event.target.value as City)}
+            >
+              {cities.map((cityName) => (
+                <option key={cityName} value={cityName}>{cityName}, India</option>
+              ))}
+            </select>
+          </span>
+          <span className="chevron" aria-hidden="true">⌄</span>
+        </label>
 
         <div className="top-actions">
           <button
@@ -1126,10 +1073,17 @@ setOrdersTotalPages(1);
                         className="restaurant-photo"
                         src={restaurantImage(city, index)}
                         alt={`${restaurant.name} food`}
-                        loading="lazy"
+                        loading="eager"
+                        decoding="async"
                         onError={(event) => {
-                          event.currentTarget.onerror = null;
-                          event.currentTarget.src = FALLBACK_RESTAURANT_IMAGE;
+                          const image = event.currentTarget;
+                          if (image.dataset.fallbackApplied !== "true") {
+                            image.dataset.fallbackApplied = "true";
+                            image.src = FALLBACK_RESTAURANT_IMAGE;
+                          } else {
+                            image.style.display = "none";
+                            image.parentElement?.classList.add("restaurant-art-fallback");
+                          }
                         }}
                       />
                       <span className="offer-tag">
