@@ -14,6 +14,7 @@ import {
   placeCodOrder,
   getUserOrders,
   getUserOrder,
+  advanceDemoOrder,
   type OrderHistoryOrder,
   type CheckoutQuote,
   type CheckoutOrder,
@@ -365,6 +366,24 @@ function App() {
       );
     } finally {
       setOrdersLoading(false);
+    }
+  }
+
+
+  async function advanceDemoTracking() {
+    if (!trackingOrder || trackingLoading) return;
+    setTrackingLoading(true);
+    setTrackingError("");
+    try {
+      const response = await advanceDemoOrder(trackingOrder.id);
+      setTrackingOrder(response.data);
+      setOrders((current) =>
+        current.map((order) => order.id === response.data.id ? response.data : order),
+      );
+    } catch (error) {
+      setTrackingError(error instanceof Error ? error.message : "Unable to advance demo order.");
+    } finally {
+      setTrackingLoading(false);
     }
   }
 
@@ -1748,6 +1767,21 @@ setOrdersTotalPages(1);
               );
             })}
 
+            {trackingOrder.payment?.method === "COD" &&
+              trackingOrder.status !== "DELIVERED" &&
+              trackingOrder.status !== "CANCELLED" && (
+                <div className="tracking-demo-controls">
+                  <p><strong>Demo mode:</strong> Advance the test order status manually. This does not represent a real restaurant update.</p>
+                  <button
+                    type="button"
+                    className="checkout-button"
+                    onClick={() => void advanceDemoTracking()}
+                    disabled={trackingLoading}
+                  >
+                    {trackingLoading ? "Updating..." : "Advance demo status →"}
+                  </button>
+                </div>
+              )}
             <button
               className="checkout-button"
               onClick={() => {
