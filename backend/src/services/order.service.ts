@@ -572,7 +572,7 @@ function razorpayCredentials() {
   return { keyId, keySecret };
 }
 
-async async function razorpayRequest(path: string, init: RequestInit = {}) {
+async function razorpayRequest(path: string, init: RequestInit = {}) {
   const { keyId, keySecret } = razorpayCredentials();
   const response = await fetch(`https://api.razorpay.com/v1/${path}`, {
     ...init,
