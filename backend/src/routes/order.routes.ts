@@ -8,6 +8,7 @@ import {
   CheckoutError,
   createCodOrder,
   getCheckoutQuote,
+  getUserOrderById,
   getUserOrders,
 } from "../services/order.service";
 
@@ -61,6 +62,32 @@ function handleRouteError(
 
   next(error);
 }
+// GET /api/orders/:orderId
+router.get("/:orderId", async (req, res, next) => {
+  try {
+    const orderId = z.string().trim().min(1).safeParse(req.params.orderId);
+
+    if (!orderId.success) {
+      res.status(400).json({
+        success: false,
+        message: "Invalid order ID.",
+      });
+      return;
+    }
+
+    const userId = await getUserId(req);
+    const order = await getUserOrderById(userId, orderId.data);
+
+    res.status(200).json({
+      success: true,
+      message: "Order tracking details retrieved successfully.",
+      data: order,
+    });
+  } catch (error) {
+    handleRouteError(error, res, next);
+  }
+});
+
 // GET /api/orders
 router.get("/", async (req, res, next) => {
   try {
