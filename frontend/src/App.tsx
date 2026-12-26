@@ -803,6 +803,14 @@ function App() {
           name: created.data.name,
           description: created.data.description,
           order_id: created.data.razorpayOrderId,
+          // Keep Razorpay's standard non-UPI options (cards, netbanking, wallets, etc.)
+          // while hiding UPI, which is where the desktop QR payment option appears.
+          config: {
+            display: {
+              hide: [{ method: "upi" }],
+              preferences: { show_default_blocks: true },
+            },
+          },
           handler: async (result) => {
             try {
               const verified = await verifyRazorpayPayment({
@@ -1721,7 +1729,7 @@ setOrdersTotalPages(1);
                     <div className="checkout-payment-method">
                       <p>Choose payment method</p>
                       <label><input type="radio" name="payment-method" checked={paymentMethod === "COD"} onChange={() => setPaymentMethod("COD")} /> Cash on Delivery</label>
-                      <label><input type="radio" name="payment-method" checked={paymentMethod === "RAZORPAY"} onChange={() => setPaymentMethod("RAZORPAY")} /> Pay Online (UPI / Cards / Net Banking)</label>
+                      <label><input type="radio" name="payment-method" checked={paymentMethod === "RAZORPAY"} onChange={() => setPaymentMethod("RAZORPAY")} /> Pay Online (Cards / Net Banking / Wallets)</label>
                     </div>
 
                     <button
