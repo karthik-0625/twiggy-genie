@@ -69,16 +69,31 @@ const categories = [
   "Desserts",
 ];
 
-function restaurantImage(cuisine: string) {
-  const value = cuisine.toLowerCase();
-  if (value.includes("biryani")) return "https://images.unsplash.com/photo-1563379091339-03246963d51a?auto=format&fit=crop&w=1000&q=85";
-  if (value.includes("south indian") || value.includes("dosa") || value.includes("tiffin")) return "https://images.unsplash.com/photo-1630383249896-424e482df921?auto=format&fit=crop&w=1000&q=85";
-  if (value.includes("north indian") || value.includes("punjabi") || value.includes("mughlai")) return "https://images.unsplash.com/photo-1603894584373-5ac82b2ae398?auto=format&fit=crop&w=1000&q=85";
-  if (value.includes("seafood") || value.includes("fish")) return "https://images.unsplash.com/photo-1559737558-2f5a35f4523b?auto=format&fit=crop&w=1000&q=85";
-  if (value.includes("chinese") || value.includes("asian")) return "https://images.unsplash.com/photo-1563245372-f21724e3856d?auto=format&fit=crop&w=1000&q=85";
-  if (value.includes("dessert") || value.includes("sweet") || value.includes("bakery")) return "https://images.unsplash.com/photo-1488477181946-6428a0291777?auto=format&fit=crop&w=1000&q=85";
-  if (value.includes("fast food") || value.includes("burger") || value.includes("pizza")) return "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=1000&q=85";
-  return "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=1000&q=85";
+const restaurantPhotos = [
+  "photo-1563379091339-03246963d51a",
+  "photo-1630383249896-424e482df921",
+  "photo-1603894584373-5ac82b2ae398",
+  "photo-1559737558-2f5a35f4523b",
+  "photo-1563245372-f21724e3856d",
+  "photo-1488477181946-6428a0291777",
+  "photo-1568901346375-23c9450c58cd",
+  "photo-1546069901-ba9599a7e63c",
+  "photo-1513104890138-7c749659a591",
+  "photo-1540189549336-e6e99c3679fe",
+  "photo-1559847844-5315695dadae",
+  "photo-1565299624946-b28f40a0ae38",
+  "photo-1547592180-85f173990554",
+  "photo-1512621776951-a57141f2e3f1",
+  "photo-1504674900247-0877df9cc836",
+  "photo-1569718212165-3a8278d5f624",
+  "photo-1555939594-58d7cb561ad1",
+  "photo-1515003197210-e0cd7184f8b5",
+];
+
+function restaurantImage(cityName: City, index: number) {
+  const cityOffset = cities.indexOf(cityName) * 3;
+  const photo = restaurantPhotos[(index + cityOffset) % restaurantPhotos.length];
+  return `https://images.unsplash.com/${photo}?auto=format&fit=crop&w=1000&q=85`;
 }
 
 function formatINR(value: string | number) {
@@ -131,6 +146,7 @@ function App() {
       : "Hyderabad";
   });
   const [restaurants, setRestaurants] = useState<Restaurant[]>([]);
+  const [cityPickerOpen, setCityPickerOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("All");
 
@@ -287,6 +303,7 @@ function App() {
     if (nextCity === city) return;
 
     setCity(nextCity);
+    setCityPickerOpen(false);
     setSearch("");
     setCategory("All");
     setSelectedRestaurant(null);
@@ -890,26 +907,43 @@ setOrdersTotalPages(1);
           </span>
         </a>
 
-        <div className="delivery-location">
-          <span className="location-pin">⌖</span>
-          <div className="delivery-location-copy">
-            <small>DELIVERING TO</small>
-            <select
-              className="city-select"
-              aria-label="Choose delivery city"
-              value={city}
-              onChange={(event) =>
-                handleCityChange(event.target.value as City)
-              }
-            >
-              {cities.map((cityName) => (
-                <option key={cityName} value={cityName}>
-                  {cityName}, India
-                </option>
-              ))}
-            </select>
-          </div>
-          <span className="chevron">⌄</span>
+        <div className="delivery-location-wrap">
+          <button
+            className={`delivery-location ${cityPickerOpen ? "is-open" : ""}`}
+            type="button"
+            aria-label="Choose delivery city"
+            aria-expanded={cityPickerOpen}
+            onClick={() => setCityPickerOpen((open) => !open)}
+          >
+            <span className="location-pin">⌖</span>
+            <span className="delivery-location-copy">
+              <small>DELIVERING TO</small>
+              <strong>{city}, India</strong>
+            </span>
+            <span className="chevron">{cityPickerOpen ? "⌃" : "⌄"}</span>
+          </button>
+          {cityPickerOpen && (
+            <div className="city-picker-panel">
+              <div className="city-picker-heading">
+                <strong>Choose your city</strong>
+                <span>Explore restaurants near you</span>
+              </div>
+              <div className="city-picker-grid">
+                {cities.map((cityName, index) => (
+                  <button
+                    type="button"
+                    key={cityName}
+                    className={`city-option ${city === cityName ? "selected" : ""}`}
+                    onClick={() => handleCityChange(cityName)}
+                  >
+                    <span className="city-option-icon">{["🌆", "🌳", "🏖️", "🌉", "🏛️", "🏙️"][index]}</span>
+                    <span>{cityName}</span>
+                    {city === cityName && <span className="city-option-check">✓</span>}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
 
         <div className="top-actions">
@@ -1060,7 +1094,7 @@ setOrdersTotalPages(1);
           {!loading && !error && (
             <>
               <div className="restaurant-grid">
-                {filteredRestaurants.map((restaurant) => (
+                {filteredRestaurants.map((restaurant, index) => (
                   <article
                     className="restaurant-card"
                     key={restaurant.id}
@@ -1068,9 +1102,9 @@ setOrdersTotalPages(1);
                     <div
                       className="restaurant-art"
                       role="img"
-                      aria-label={`${restaurant.cuisine} food photography`}
+                      aria-label={`${restaurant.name} restaurant food photography`}
                       style={{
-                        backgroundImage: `linear-gradient(180deg, rgba(0,0,0,0.08), rgba(0,0,0,0.12)), url("${restaurantImage(restaurant.cuisine)}")`,
+                        backgroundImage: `linear-gradient(180deg, rgba(0,0,0,0.08), rgba(0,0,0,0.12)), url("${restaurantImage(city, index)}")`,
                       }}
                     >
                       <span className="offer-tag">
