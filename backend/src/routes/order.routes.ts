@@ -6,6 +6,7 @@ import { requireNeonAuth } from "../middleware/neon-auth.middleware";
 import { getOrCreateNeonUser } from "../services/auth.service";
 import {
   CheckoutError,
+  advanceDemoOrderStatus,
   createCodOrder,
   getCheckoutQuote,
   getUserOrderById,
@@ -62,6 +63,28 @@ function handleRouteError(
 
   next(error);
 }
+
+// POST /api/orders/:orderId/demo/advance
+router.post("/:orderId/demo/advance", async (req, res, next) => {
+  try {
+    const parsedOrderId = z.string().trim().min(1).safeParse(req.params.orderId);
+    if (!parsedOrderId.success) {
+      res.status(400).json({ success: false, message: "Invalid order ID." });
+      return;
+    }
+
+    const userId = await getUserId(req);
+    const order = await advanceDemoOrderStatus(userId, parsedOrderId.data);
+    res.status(200).json({
+      success: true,
+      message: "Demo order status advanced.",
+      data: order,
+    });
+  } catch (error) {
+    handleRouteError(error, res, next);
+  }
+});
+
 // GET /api/orders/:orderId
 router.get("/:orderId", async (req, res, next) => {
   try {
