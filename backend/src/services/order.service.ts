@@ -1,4 +1,6 @@
 
+import { createHmac, timingSafeEqual } from "node:crypto";
+
 import {
   CartStatus,
   FulfillmentStatus,
@@ -548,6 +550,215 @@ export async function advanceDemoOrderStatus(
         fulfillments: { include: { items: true } },
         payment: true,
       },
+    });
+  });
+}
+
+
+// ======================================================
+// RAZORPAY TEST/LIVE PAYMENT FLOW
+// Create a pending order first; only mark it placed after
+// verifying the provider signature and captured payment.
+// ======================================================
+
+type RazorpayCheckoutInput = CheckoutInput;
+
+function razorpayCredentials() {
+  const keyId = process.env.RAZORPAY_KEY_ID;
+  const keySecret = process.env.RAZORPAY_KEY_SECRET;
+  if (!keyId || !keySecret) {
+    throw new CheckoutError("Online payments are not configured on the server.", 503);
+  }
+  return { keyId, keySecret };
+}
+
+async function razorpayRequest(path: string, init: RequestInit = {}) {
+  const { keyId, keySecret } = razorpayCredentials();
+  const response = await fetch(`https://api.razorpay.com/v1/${path}`, {
+    ...init,
+    headers: {
+      Authorization: `Basic ${Buffer.from(`${keyId}:${keySecret}`).toString("base64")}`,
+      "Content-Type": "application/json",
+      ...init.headers,
+    },
+  });
+  const body = await response.json() as Record<string, unknown>;
+  if (!response.ok) {
+    const description =
+      typeof body.description === "string" ? body.description : "Razorpay request failed.";
+    throw new CheckoutError(description, 502);
+  }
+  return body;
+}
+
+export async function createRazorpayPaymentOrder(userId: string, input: RazorpayCheckoutInput) {
+  const quote = await getCheckoutQuote(userId, input);
+  const amount = Math.round(Number(quote.total) * 100);
+  if (!Number.isSafeInteger(amount) || amount <= 0) {
+    throw new CheckoutError("Invalid payment amount.");
+  }
+
+  const cart = await prisma.cart.findFirst({
+    where: { userId, status: CartStatus.ACTIVE },
+    include: { items: { include: { dish: { include: { restaurant: true } } } } },
+  });
+  if (!cart || cart.items.length === 0) throw new CheckoutError("Your cart is empty.");
+
+  const pending = await prisma.$transaction(async (tx) => {
+    const order = await tx.order.create({
+      data: {
+        userId,
+        status: OrderStatus.PENDING_PAYMENT,
+        subtotal: new Prisma.Decimal(quote.subtotal),
+        deliveryFee: new Prisma.Decimal(quote.deliveryFee),
+        total: new Prisma.Decimal(quote.total),
+        deliveryAddress: input.deliveryAddress.trim(),
+        deliveryLat: input.deliveryLat,
+        deliveryLng: input.deliveryLng,
+      },
+    });
+    await tx.payment.create({
+      data: {
+        orderId: order.id,
+        method: PaymentMethod.RAZORPAY,
+        status: PaymentStatus.PENDING,
+        amount: new Prisma.Decimal(quote.total),
+        currency: "INR",
+      },
+    });
+    return order;
+  });
+
+  try {
+    const providerOrder = await razorpayRequest("orders", {
+      method: "POST",
+      body: JSON.stringify({
+        amount,
+        currency: "INR",
+        receipt: pending.id.slice(0, 40),
+        notes: { app: "Twiggy Genie", userId, orderId: pending.id },
+      }),
+    });
+    const providerOrderId = providerOrder.id;
+    if (typeof providerOrderId !== "string") throw new CheckoutError("Razorpay did not return an order ID.", 502);
+    await prisma.payment.update({
+      where: { orderId: pending.id },
+      data: { providerOrderId },
+    });
+    return {
+      orderId: pending.id,
+      razorpayOrderId: providerOrderId,
+      amount,
+      currency: "INR",
+      keyId: razorpayCredentials().keyId,
+      name: "Twiggy Genie",
+      description: "Food order payment",
+    };
+  } catch (error) {
+    await prisma.order.delete({ where: { id: pending.id } }).catch(() => undefined);
+    throw error;
+  }
+}
+
+export async function verifyRazorpayPayment(
+  userId: string,
+  input: { orderId: string; razorpayOrderId: string; razorpayPaymentId: string; razorpaySignature: string },
+) {
+  const order = await prisma.order.findFirst({
+    where: { id: input.orderId, userId },
+    include: { payment: true },
+  });
+  if (!order || !order.payment) throw new CheckoutError("Pending payment order not found.", 404);
+  if (order.status !== OrderStatus.PENDING_PAYMENT ||
+      order.payment.method !== PaymentMethod.RAZORPAY ||
+      order.payment.providerOrderId !== input.razorpayOrderId) {
+    throw new CheckoutError("This payment does not match the pending order.", 400);
+  }
+
+  const { keySecret } = razorpayCredentials();
+  const expected = createHmac("sha256", keySecret)
+    .update(`${input.razorpayOrderId}|${input.razorpayPaymentId}`)
+    .digest("hex");
+  const expectedBuffer = Buffer.from(expected);
+  const receivedBuffer = Buffer.from(input.razorpaySignature);
+  if (expectedBuffer.length !== receivedBuffer.length ||
+      !timingSafeEqual(expectedBuffer, receivedBuffer)) {
+    throw new CheckoutError("Payment signature verification failed.", 400);
+  }
+
+  const providerPayment = await razorpayRequest(`payments/${encodeURIComponent(input.razorpayPaymentId)}`);
+  if (providerPayment.order_id !== input.razorpayOrderId ||
+      providerPayment.currency !== "INR" ||
+      Number(providerPayment.amount) !== Math.round(Number(order.total) * 100) ||
+      providerPayment.status !== "captured") {
+    throw new CheckoutError("Payment has not been captured for this order.", 400);
+  }
+
+  return prisma.$transaction(async (tx) => {
+    const current = await tx.order.findFirst({
+      where: { id: input.orderId, userId },
+      include: { payment: true },
+    });
+    if (!current || current.status !== OrderStatus.PENDING_PAYMENT ||
+        current.payment?.providerOrderId !== input.razorpayOrderId) {
+      throw new CheckoutError("This order is no longer awaiting payment.", 409);
+    }
+    const cart = await tx.cart.findFirst({
+      where: { userId, status: CartStatus.ACTIVE },
+      include: { items: { include: { dish: { include: { restaurant: true } } } } },
+    });
+    if (!cart || cart.items.length === 0) throw new CheckoutError("Your cart is empty.", 409);
+
+    const groups = new Map<string, { restaurant: (typeof cart.items)[number]["dish"]["restaurant"]; items: typeof cart.items; subtotal: Prisma.Decimal; distanceKm: number; deliveryFee: Prisma.Decimal }>();
+    for (const item of cart.items) {
+      const restaurant = item.dish.restaurant;
+      let group = groups.get(restaurant.id);
+      if (!group) {
+        const distanceKm = calculateDistanceKm(restaurant.lat, restaurant.lng, current.deliveryLat!, current.deliveryLng!);
+        if (!restaurant.isOpen || distanceKm > MAX_DELIVERY_DISTANCE_KM) {
+          throw new CheckoutError(`${restaurant.name} is unavailable for this delivery location.`, 409);
+        }
+        group = { restaurant, items: [], subtotal: new Prisma.Decimal(0), distanceKm, deliveryFee: calculateDeliveryFee(distanceKm) };
+        groups.set(restaurant.id, group);
+      }
+      group.items.push(item);
+      group.subtotal = group.subtotal.plus(new Prisma.Decimal(item.dish.price).mul(item.quantity));
+    }
+
+    for (const group of groups.values()) {
+      const fulfillment = await tx.orderFulfillment.create({
+        data: {
+          orderId: current.id,
+          restaurantId: group.restaurant.id,
+          restaurantName: group.restaurant.name,
+          status: FulfillmentStatus.PLACED,
+          distanceKm: Number(group.distanceKm.toFixed(2)),
+          deliveryFee: group.deliveryFee,
+          subtotal: group.subtotal,
+        },
+      });
+      await tx.orderItem.createMany({
+        data: group.items.map((item) => ({
+          orderId: current.id,
+          dishId: item.dishId,
+          fulfillmentId: fulfillment.id,
+          dishName: item.dish.name,
+          quantity: item.quantity,
+          unitPrice: new Prisma.Decimal(item.dish.price),
+        })),
+      });
+    }
+
+    await tx.payment.update({
+      where: { orderId: current.id },
+      data: { status: PaymentStatus.PAID, providerPaymentId: input.razorpayPaymentId, paidAt: new Date() },
+    });
+    await tx.order.update({ where: { id: current.id }, data: { status: OrderStatus.PLACED } });
+    await tx.cart.update({ where: { id: cart.id }, data: { status: CartStatus.CHECKED_OUT } });
+
+    return tx.order.findUniqueOrThrow({
+      where: { id: current.id },
+      include: { items: true, fulfillments: { include: { items: true } }, payment: true },
     });
   });
 }
