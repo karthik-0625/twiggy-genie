@@ -177,12 +177,18 @@ function App() {
           ["DELIVERED", "CANCELLED"].includes(fulfillment.status),
         ));
 
+    let timer: number | undefined;
+
     const refreshTracking = async () => {
       try {
         const response = await getUserOrder(trackingOrder.id);
         if (!cancelled) {
           setTrackingOrder(response.data);
           setTrackingError("");
+          if (isTerminal(response.data) && timer !== undefined) {
+            window.clearInterval(timer);
+            timer = undefined;
+          }
         }
       } catch (error) {
         if (!cancelled) {
@@ -198,9 +204,9 @@ function App() {
     setTrackingLoading(true);
     void refreshTracking();
 
-    const timer = isTerminal(trackingOrder)
-      ? undefined
-      : window.setInterval(() => void refreshTracking(), 10000);
+    if (!isTerminal(trackingOrder)) {
+      timer = window.setInterval(() => void refreshTracking(), 10000);
+    }
 
     return () => {
       cancelled = true;
