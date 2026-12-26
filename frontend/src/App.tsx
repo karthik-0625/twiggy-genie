@@ -69,17 +69,6 @@ const categories = [
   "Desserts",
 ];
 
-const colors = [
-  "food-orange",
-  "food-green",
-  "food-red",
-  "food-yellow",
-  "food-brown",
-  "food-pink",
-];
-
-const foodEmojis = ["🍛", "🥗", "🍕", "🥘", "🍔", "🍜"];
-
 function restaurantImage(cuisine: string) {
   const value = cuisine.toLowerCase();
   if (value.includes("biryani")) return "https://images.unsplash.com/photo-1563379091339-03246963d51a?auto=format&fit=crop&w=1000&q=85";
