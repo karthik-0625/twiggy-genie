@@ -36,6 +36,12 @@ declare global {
       name: string;
       description: string;
       order_id: string;
+      config?: {
+        display?: {
+          hide?: Array<{ method: string }>;
+          preferences?: { show_default_blocks?: boolean };
+        };
+      };
       handler: (response: { razorpay_order_id: string; razorpay_payment_id: string; razorpay_signature: string }) => void | Promise<void>;
       modal?: { ondismiss?: () => void };
       theme?: { color?: string };
