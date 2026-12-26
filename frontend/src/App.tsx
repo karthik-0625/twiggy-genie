@@ -12,6 +12,8 @@ import {
   sendGenieMessage,
   getCheckoutQuote,
   placeCodOrder,
+  createRazorpayOrder,
+  verifyRazorpayPayment,
   getUserOrders,
   getUserOrder,
   advanceDemoOrder,
@@ -24,6 +26,26 @@ import {
   type Restaurant,
 } from "./services/api";
 import "./App.css";
+
+declare global {
+  interface Window {
+    Razorpay?: new (options: {
+      key: string;
+      amount: number;
+      currency: string;
+      name: string;
+      description: string;
+      order_id: string;
+      handler: (response: { razorpay_order_id: string; razorpay_payment_id: string; razorpay_signature: string }) => void | Promise<void>;
+      modal?: { ondismiss?: () => void };
+      theme?: { color?: string };
+    }) => {
+      open: () => void;
+      on: (event: "payment.failed", callback: (response: { error: { description?: string } }) => void) => void;
+    };
+  }
+}
+
 
 const cities = [
   "Hyderabad",
@@ -152,6 +174,7 @@ function App() {
     useState<CheckoutQuote | null>(null);
 
   const [quoteLoading, setQuoteLoading] = useState(false);
+  const [paymentMethod, setPaymentMethod] = useState<"COD" | "RAZORPAY">("COD");
 
   const [placedOrder, setPlacedOrder] =
     useState<CheckoutOrder | null>(null);
@@ -703,6 +726,78 @@ function App() {
           ? error.message
           : "Unable to place your order. Please try again.",
       );
+    } finally {
+      setCheckoutLoading(false);
+    }
+  }
+
+
+
+  // Launch Razorpay Checkout; the backend verifies the signature before placing the order.
+  async function submitOnlinePayment() {
+    if (checkoutLoading || quoteLoading || !checkoutQuote) return;
+    if (!deliveryAddress.trim() || deliveryAddress.trim().length < 5 ||
+        deliveryLat === null || deliveryLng === null) {
+      setCheckoutError("Enter your delivery address and select GPS location first.");
+      return;
+    }
+
+    setCheckoutLoading(true);
+    setCheckoutError("");
+    try {
+      const created = await createRazorpayOrder({
+        deliveryAddress: deliveryAddress.trim(),
+        deliveryLat,
+        deliveryLng,
+      });
+
+      const loadRazorpay = () => new Promise<boolean>((resolve) => {
+        if (window.Razorpay) return resolve(true);
+        const script = document.createElement("script");
+        script.src = "https://checkout.razorpay.com/v1/checkout.js";
+        script.onload = () => resolve(true);
+        script.onerror = () => resolve(false);
+        document.body.appendChild(script);
+      });
+      const loaded = await loadRazorpay();
+      if (!loaded || !window.Razorpay) {
+        throw new Error("Unable to load Razorpay Checkout. Please try again.");
+      }
+
+      await new Promise<void>((resolve, reject) => {
+        const checkout = new window.Razorpay({
+          key: created.data.keyId,
+          amount: created.data.amount,
+          currency: created.data.currency,
+          name: created.data.name,
+          description: created.data.description,
+          order_id: created.data.razorpayOrderId,
+          handler: async (result) => {
+            try {
+              const verified = await verifyRazorpayPayment({
+                orderId: created.data.orderId,
+                razorpayOrderId: result.razorpay_order_id,
+                razorpayPaymentId: result.razorpay_payment_id,
+                razorpaySignature: result.razorpay_signature,
+              });
+              setPlacedOrder(verified.data);
+              setCart(null);
+              setCheckoutQuote(null);
+              resolve();
+            } catch (error) {
+              reject(error);
+            }
+          },
+          modal: { ondismiss: () => reject(new Error("Payment window closed. Your order has not been placed.")) },
+          theme: { color: "#f97316" },
+        });
+        checkout.on("payment.failed", (response) => {
+          reject(new Error(response.error.description || "Payment failed. Please try again."));
+        });
+        checkout.open();
+      });
+    } catch (error) {
+      setCheckoutError(error instanceof Error ? error.message : "Online payment could not be completed.");
     } finally {
       setCheckoutLoading(false);
     }
@@ -1435,7 +1530,7 @@ setOrdersTotalPages(1);
 
                 <p>Order ID: {placedOrder.id}</p>
                 <p>Total: {formatINR(placedOrder.total)}</p>
-                <p>Payment: Cash on Delivery</p>
+                <p>Payment: {placedOrder.payment?.method ?? "COD"} · {placedOrder.payment?.status ?? "PENDING"}</p>
 
                 {placedOrder.fulfillments.map((fulfillment) => (
                   <p key={fulfillment.id}>
@@ -1571,18 +1666,22 @@ setOrdersTotalPages(1);
                       {formatINR(checkoutQuote.total)}
                     </h3>
 
-                    <p>Payment method: Cash on Delivery</p>
+                    <div className="checkout-payment-method">
+                      <p>Choose payment method</p>
+                      <label><input type="radio" name="payment-method" checked={paymentMethod === "COD"} onChange={() => setPaymentMethod("COD")} /> Cash on Delivery</label>
+                      <label><input type="radio" name="payment-method" checked={paymentMethod === "RAZORPAY"} onChange={() => setPaymentMethod("RAZORPAY")} /> Pay Online (UPI / Cards / Net Banking)</label>
+                    </div>
 
                     <button
                       className="checkout-button"
-                      onClick={() => void submitCodOrder()}
+                      onClick={() => void (paymentMethod === "COD" ? submitCodOrder() : submitOnlinePayment())}
                       disabled={checkoutLoading || quoteLoading}
                     >
                       {checkoutLoading
-                        ? "Placing order..."
-                        : `Confirm COD Order · ${formatINR(
-                          checkoutQuote.total,
-                        )}`}
+                        ? (paymentMethod === "COD" ? "Placing order..." : "Processing payment...")
+                        : paymentMethod === "COD"
+                          ? `Confirm COD Order · ${formatINR(checkoutQuote.total)}`
+                          : `Pay securely · ${formatINR(checkoutQuote.total)}`}
                     </button>
                   </div>
                 )}
