@@ -22,7 +22,7 @@ export class CheckoutError extends Error {
 
 const BASE_DELIVERY_FEE = 15;
 const PER_KM_FEE = 5;
-const MAX_DELIVERY_DISTANCE_KM = 15;
+const MAX_DELIVERY_DISTANCE_KM = 25;
 
 type CheckoutInput = {
   deliveryAddress: string;
@@ -146,7 +146,7 @@ export async function createCodOrder(
 
         if (distanceKm > MAX_DELIVERY_DISTANCE_KM) {
           throw new CheckoutError(
-            `${restaurant.name} is outside the 15 km delivery radius.`,
+            `${restaurant.name} is outside the 25 km delivery radius.`,
             400,
           );
         }
@@ -335,7 +335,7 @@ export async function getCheckoutQuote(
 
       if (distanceKm > MAX_DELIVERY_DISTANCE_KM) {
         throw new CheckoutError(
-          `${restaurant.name} is outside the 15 km delivery radius.`,
+          `${restaurant.name} is outside the 25 km delivery radius.`,
           400,
         );
       }
