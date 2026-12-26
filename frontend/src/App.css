@@ -1575,3 +1575,164 @@
     line-height: 1.5;
   }
 }
+
+
+/* =========================================
+   LIVE ORDER TRACKING
+========================================= */
+.tracking-drawer {
+  max-height: 92vh;
+  overflow-y: auto;
+}
+
+.tracking-refresh-note {
+  margin: 8px 0 18px;
+  color: #777;
+  font-size: 11px;
+}
+
+.tracking-open-button {
+  margin-top: 10px;
+  padding: 9px 13px;
+  border: 1px solid #171717;
+  border-radius: 8px;
+  background: #171717;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.tracking-timeline {
+  margin: 20px 0 28px;
+  display: flex;
+  flex-direction: column;
+}
+
+.tracking-step {
+  position: relative;
+  min-height: 58px;
+  display: flex;
+  align-items: flex-start;
+  gap: 13px;
+  color: #999;
+}
+
+.tracking-step:not(:last-child)::after {
+  position: absolute;
+  top: 27px;
+  left: 12px;
+  width: 2px;
+  height: 31px;
+  background: #e5e5e5;
+  content: "";
+}
+
+.tracking-step.complete {
+  color: #17834b;
+}
+
+.tracking-step.complete:not(:last-child)::after {
+  background: #17834b;
+}
+
+.tracking-dot {
+  z-index: 1;
+  width: 26px;
+  height: 26px;
+  flex: 0 0 26px;
+  display: grid;
+  place-items: center;
+  border: 2px solid #ddd;
+  border-radius: 50%;
+  background: #fff;
+  font-size: 11px;
+  font-weight: 900;
+}
+
+.tracking-step.complete .tracking-dot {
+  border-color: #17834b;
+  background: #17834b;
+  color: #fff;
+}
+
+.tracking-step.current strong {
+  color: #111;
+}
+
+.tracking-step strong {
+  display: block;
+  padding-top: 4px;
+  font-size: 12px;
+}
+
+.tracking-step small {
+  display: block;
+  margin-top: 4px;
+  color: #17834b;
+  font-size: 10px;
+}
+
+.tracking-section-title {
+  margin: 12px 0;
+  color: #171717;
+  font-size: 15px;
+}
+
+.tracking-fulfillment {
+  margin: 12px 0;
+  padding: 15px;
+  border: 1px solid #e8e8e8;
+  border-radius: 12px;
+}
+
+.tracking-fulfillment-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.tracking-fulfillment-heading strong {
+  color: #171717;
+  font-size: 12px;
+}
+
+.tracking-fulfillment-heading span {
+  color: #17834b;
+  font-size: 10px;
+  font-weight: 800;
+  text-align: right;
+}
+
+.tracking-mini-steps {
+  margin: 12px 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.tracking-mini-steps span {
+  padding: 5px 7px;
+  border-radius: 6px;
+  background: #f1f1f1;
+  color: #999;
+  font-size: 9px;
+}
+
+.tracking-mini-steps span.complete {
+  background: #e7f5ed;
+  color: #167746;
+}
+
+.tracking-item {
+  margin: 7px 0 0;
+  color: #666;
+  font-size: 11px;
+}
+
+.tracking-cancelled {
+  color: #b42318;
+  font-size: 11px;
+  font-weight: 700;
+}
