@@ -13,6 +13,7 @@ import {
   getCheckoutQuote,
   placeCodOrder,
   getUserOrders,
+  getUserOrder,
   type OrderHistoryOrder,
   type CheckoutQuote,
   type CheckoutOrder,
@@ -159,6 +160,53 @@ function App() {
   const [ordersError, setOrdersError] = useState("");
   const [ordersPage, setOrdersPage] = useState(1);
   const [ordersTotalPages, setOrdersTotalPages] = useState(1);
+  const [trackingOrder, setTrackingOrder] = useState<OrderHistoryOrder | null>(null);
+  const [trackingLoading, setTrackingLoading] = useState(false);
+  const [trackingError, setTrackingError] = useState("");
+
+
+  // Refresh tracking while the order is active; stop for delivered/cancelled orders.
+  useEffect(() => {
+    if (!trackingOrder || !isAuthenticated) return;
+
+    let cancelled = false;
+    const isTerminal = (order: OrderHistoryOrder) =>
+      ["DELIVERED", "CANCELLED"].includes(order.status) ||
+      (order.fulfillments.length > 0 &&
+        order.fulfillments.every((fulfillment) =>
+          ["DELIVERED", "CANCELLED"].includes(fulfillment.status),
+        ));
+
+    const refreshTracking = async () => {
+      try {
+        const response = await getUserOrder(trackingOrder.id);
+        if (!cancelled) {
+          setTrackingOrder(response.data);
+          setTrackingError("");
+        }
+      } catch (error) {
+        if (!cancelled) {
+          setTrackingError(
+            error instanceof Error ? error.message : "Unable to refresh tracking.",
+          );
+        }
+      } finally {
+        if (!cancelled) setTrackingLoading(false);
+      }
+    };
+
+    setTrackingLoading(true);
+    void refreshTracking();
+
+    const timer = isTerminal(trackingOrder)
+      ? undefined
+      : window.setInterval(() => void refreshTracking(), 10000);
+
+    return () => {
+      cancelled = true;
+      if (timer !== undefined) window.clearInterval(timer);
+    };
+  }, [trackingOrder?.id, isAuthenticated]);
 
   // Persist the selected city so it remains selected after refresh.
   useEffect(() => {
@@ -312,6 +360,11 @@ function App() {
     } finally {
       setOrdersLoading(false);
     }
+  }
+
+  function openOrderTracking(order: OrderHistoryOrder) {
+    setTrackingError("");
+    setTrackingOrder(order);
   }
 
   async function openMyOrders() {
@@ -1563,6 +1616,13 @@ setOrdersTotalPages(1);
             <p>Status: <strong>{order.status.replaceAll("_", " ")}</strong></p>
             <p>Payment: {order.payment?.method ?? "N/A"} · {order.payment?.status ?? "N/A"}</p>
             <p>Total: <strong>{formatINR(order.total)}</strong></p>
+            <button
+              type="button"
+              className="tracking-open-button"
+              onClick={() => openOrderTracking(order)}
+            >
+              Track order →
+            </button>
 
             <div>
               {order.fulfillments.map((fulfillment) => (
@@ -1608,6 +1668,99 @@ setOrdersTotalPages(1);
     </section>
   </div>
 )}
+      {/* Live order tracking */}
+      {trackingOrder && (
+        <div className="cart-backdrop" onClick={() => setTrackingOrder(null)}>
+          <section
+            className="cart-drawer checkout-drawer tracking-drawer"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="cart-heading">
+              <div>
+                <span className="section-kicker">LIVE ORDER TRACKING</span>
+                <h2>Order #{trackingOrder.id.slice(-8)}</h2>
+                <p>{trackingOrder.status.replaceAll("_", " ")}</p>
+              </div>
+              <button onClick={() => setTrackingOrder(null)} aria-label="Close tracking">×</button>
+            </div>
+
+            {trackingError && <p className="api-error">{trackingError}</p>}
+            <p className="tracking-refresh-note">
+              {trackingLoading ? "Updating status..." : "Status refreshes automatically every 10 seconds while active."}
+            </p>
+
+            <div className="tracking-timeline">
+              {["PLACED", "ACCEPTED", "PREPARING", "OUT_FOR_DELIVERY", "DELIVERED"].map((status, index) => {
+                const steps = ["PLACED", "ACCEPTED", "PREPARING", "OUT_FOR_DELIVERY", "DELIVERED"];
+                const currentIndex = steps.indexOf(trackingOrder.status);
+                const cancelled = trackingOrder.status === "CANCELLED";
+                const complete = !cancelled && currentIndex >= index;
+                return (
+                  <div className={`tracking-step ${complete ? "complete" : ""} ${trackingOrder.status === status ? "current" : ""}`} key={status}>
+                    <span className="tracking-dot">{complete ? "✓" : index + 1}</span>
+                    <div>
+                      <strong>{status.replaceAll("_", " ")}</strong>
+                      {trackingOrder.status === status && <small>Current order status</small>}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {trackingOrder.status === "CANCELLED" && (
+              <p className="tracking-cancelled">This order has been cancelled.</p>
+            )}
+
+            <h3 className="tracking-section-title">Restaurant fulfilments</h3>
+            {trackingOrder.fulfillments.map((fulfillment) => {
+              const steps = ["PLACED", "ACCEPTED", "PREPARING", "READY_FOR_PICKUP", "OUT_FOR_DELIVERY", "DELIVERED"];
+              const currentIndex = steps.indexOf(fulfillment.status);
+              const cancelled = fulfillment.status === "CANCELLED";
+              return (
+                <article className="tracking-fulfillment" key={fulfillment.id}>
+                  <div className="tracking-fulfillment-heading">
+                    <strong>{fulfillment.restaurantName}</strong>
+                    <span>{fulfillment.status.replaceAll("_", " ")}</span>
+                  </div>
+                  {cancelled ? (
+                    <p className="tracking-cancelled">This restaurant fulfilment was cancelled.</p>
+                  ) : (
+                    <div className="tracking-mini-steps">
+                      {steps.map((step, index) => (
+                        <span className={index <= currentIndex ? "complete" : ""} key={step}>
+                          {step.replaceAll("_", " ")}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                  {fulfillment.items.map((item) => (
+                    <p className="tracking-item" key={item.id}>
+                      {item.dishName} × {item.quantity}
+                    </p>
+                  ))}
+                </article>
+              );
+            })}
+
+            <button
+              className="checkout-button"
+              onClick={() => {
+                setTrackingLoading(true);
+                void getUserOrder(trackingOrder.id)
+                  .then((response) => {
+                    setTrackingOrder(response.data);
+                    setTrackingError("");
+                  })
+                  .catch((error) => setTrackingError(error instanceof Error ? error.message : "Unable to refresh tracking."))
+                  .finally(() => setTrackingLoading(false));
+              }}
+              disabled={trackingLoading}
+            >
+              Refresh now
+            </button>
+          </section>
+        </div>
+      )}
       {/* Neon authentication dialog */}
       {authOpen && (
         <AuthPanel
