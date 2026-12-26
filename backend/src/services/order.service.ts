@@ -572,7 +572,7 @@ function razorpayCredentials() {
   return { keyId, keySecret };
 }
 
-async function razorpayRequest(path: string, init: RequestInit = {}) {
+async async function razorpayRequest(path: string, init: RequestInit = {}) {
   const { keyId, keySecret } = razorpayCredentials();
   const response = await fetch(`https://api.razorpay.com/v1/${path}`, {
     ...init,
@@ -582,12 +582,34 @@ async function razorpayRequest(path: string, init: RequestInit = {}) {
       ...init.headers,
     },
   });
-  const body = await response.json() as Record<string, unknown>;
-  if (!response.ok) {
-    const description =
-      typeof body.description === "string" ? body.description : "Razorpay request failed.";
-    throw new CheckoutError(description, 502);
+
+  const responseText = await response.text();
+  let body: Record<string, unknown> = {};
+  try {
+    body = responseText ? JSON.parse(responseText) as Record<string, unknown> : {};
+  } catch {
+    body = {};
   }
+
+  if (!response.ok) {
+    const providerError =
+      body.error && typeof body.error === "object"
+        ? body.error as Record<string, unknown>
+        : {};
+    const description =
+      (typeof providerError.description === "string" && providerError.description) ||
+      (typeof body.description === "string" && body.description) ||
+      "Razorpay request failed.";
+    const code =
+      typeof providerError.code === "string" ? providerError.code : "UNKNOWN";
+    console.error("Razorpay API request failed", {
+      status: response.status,
+      code,
+      description,
+    });
+    throw new CheckoutError(`Razorpay error (${response.status}): ${description}`, 502);
+  }
+
   return body;
 }
 
