@@ -331,3 +331,39 @@ export function advanceDemoOrder(orderId: string) {
     true,
   );
 }
+
+
+export interface RazorpayCreateResponse {
+  orderId: string;
+  razorpayOrderId: string;
+  amount: number;
+  currency: string;
+  keyId: string;
+  name: string;
+  description: string;
+}
+
+export function createRazorpayOrder(input: {
+  deliveryAddress: string;
+  deliveryLat: number;
+  deliveryLng: number;
+}) {
+  return request<{ success: boolean; data: RazorpayCreateResponse }>(
+    "/api/orders/razorpay/create",
+    { method: "POST", body: JSON.stringify(input) },
+    true,
+  );
+}
+
+export function verifyRazorpayPayment(input: {
+  orderId: string;
+  razorpayOrderId: string;
+  razorpayPaymentId: string;
+  razorpaySignature: string;
+}) {
+  return request<{ success: boolean; message: string; data: CheckoutOrder }>(
+    "/api/orders/razorpay/verify",
+    { method: "POST", body: JSON.stringify(input) },
+    true,
+  );
+}
