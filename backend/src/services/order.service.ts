@@ -503,7 +503,7 @@ export async function advanceDemoOrderStatus(
       throw new CheckoutError("This order has no restaurant fulfilments.", 400);
     }
 
-    const fulfillmentSteps = [
+    const fulfillmentSteps: FulfillmentStatus[] = [
       FulfillmentStatus.PLACED,
       FulfillmentStatus.ACCEPTED,
       FulfillmentStatus.PREPARING,
