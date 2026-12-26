@@ -320,3 +320,14 @@ export function getUserOrder(orderId: string) {
     true,
   );
 }
+export function advanceDemoOrder(orderId: string) {
+  return request<{
+    success: boolean;
+    message: string;
+    data: OrderHistoryOrder;
+  }>(
+    `/api/orders/${encodeURIComponent(orderId)}/demo/advance`,
+    { method: "POST" },
+    true,
+  );
+}
