@@ -4,9 +4,10 @@ import { BetterAuthReactAdapter } from "@neon/auth/react/adapters";
 export const authClient = createAuthClient(
   import.meta.env.VITE_NEON_AUTH_URL,
   {
-    adapter: BetterAuthReactAdapter(),
-    // The frontend and Neon Auth run on different origins. Include the
-    // session cookie so token() can mint the JWT used by the API and MCP.
-    fetchOptions: { credentials: "include" },
+    adapter: BetterAuthReactAdapter({
+      // Neon Auth is cross-origin; include the session cookie when
+      // retrieving the short-lived JWT for backend API requests.
+      fetchOptions: { credentials: "include" },
+    }),
   },
 );
