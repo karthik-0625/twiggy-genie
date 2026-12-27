@@ -75,26 +75,30 @@ const categories = [
   "Desserts",
 ];
 
-// Self-contained restaurant artwork: no third-party image host is required.
-// Each restaurant gets a stable, distinct illustration based on its database order.
-const restaurantPalettes = [
-  ["#fff1d6", "#e8a04b"], ["#e8f3e7", "#5e9b69"],
-  ["#fce7e2", "#d96f56"], ["#e8edfb", "#637dbb"],
-  ["#f5e8f4", "#a36b9b"], ["#e4f3f2", "#4d9991"],
-  ["#fff0dc", "#d58b3d"], ["#e9e5fb", "#8171b8"],
-];
+// 120 restaurants use 120 stable, distinct food photographs.
+// Foodish provides static photo files by category; the restaurant ID selects
+// one fixed image, so city changes and refreshes never reshuffle the photos.
+const foodPhotoCategories = [
+  "biryani",
+  "burger",
+  "butter-chicken",
+  "dessert",
+  "dosa",
+  "idly",
+  "pasta",
+  "pizza",
+  "rice",
+  "samosa",
+] as const;
 
-function restaurantImage(index: number, cuisine: string) {
-  const [light, deep] = restaurantPalettes[index % restaurantPalettes.length];
-  const symbols: Record<string, string> = {
-    "Biryani": "🍛", "South Indian": "🥘", "North Indian": "🍲",
-    "Seafood": "🦐", "Chinese": "🥡", "Fast Food": "🍔",
-    "Desserts": "🍰", "Healthy": "🥗", "Street Food": "🌮",
-  };
-  const symbol = symbols[cuisine] ?? "🍽️";
-  const label = cuisine.replace(/&/g, "and").replace(/[<>]/g, "");
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="600" viewBox="0 0 1000 600"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="${light}"/><stop offset="1" stop-color="${deep}"/></linearGradient><radialGradient id="plate"><stop stop-color="#fff" stop-opacity=".98"/><stop offset="1" stop-color="#fff" stop-opacity=".68"/></radialGradient></defs><rect width="1000" height="600" fill="url(#g)"/><circle cx="500" cy="270" r="205" fill="url(#plate)" opacity=".9"/><circle cx="500" cy="270" r="160" fill="#fff" opacity=".55"/><text x="500" y="340" text-anchor="middle" font-size="210">${symbol}</text><text x="500" y="535" text-anchor="middle" font-family="Arial,sans-serif" font-size="42" font-weight="700" fill="#3c3028">${label}</text></svg>`;
-  return `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`;
+function restaurantImage(restaurantId: string) {
+  const match = restaurantId.match(/(\\d+)$/);
+  const restaurantNumber = match ? Number(match[1]) : 1;
+  const safeNumber = Math.max(1, Math.min(120, restaurantNumber));
+  const zeroBased = safeNumber - 1;
+  const category = foodPhotoCategories[zeroBased % foodPhotoCategories.length];
+  const photoNumber = Math.floor(zeroBased / foodPhotoCategories.length) + 1;
+  return `https://foodish-api.com/images/${category}/${category}${photoNumber}.jpg`;
 }
 
 function formatINR(value: string | number) {
@@ -1111,7 +1115,7 @@ setOrdersTotalPages(1);
                     <div className="restaurant-art">
                       <img
                         className="restaurant-photo"
-                        src={restaurantImage(restaurants.findIndex((item) => item.id === restaurant.id), restaurant.cuisine)}
+                        src={restaurantImage(restaurant.id)}
                         alt={`${restaurant.name} food`}
                         loading="eager"
                         decoding="async"
