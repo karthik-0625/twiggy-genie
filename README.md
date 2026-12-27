@@ -129,6 +129,35 @@ twiggy-genie/
 └── scripts/       # Development and MCP verification scripts
 ```
 
+## Feature status
+
+| Feature | Status |
+| --- | --- |
+| Restaurant browsing across six cities | Implemented |
+| Menu browsing and conversational AI recommendations | Implemented |
+| Authenticated cart operations | Implemented |
+| User-confirmed AI cart proposals | Implemented |
+| Multi-restaurant checkout and delivery fee calculation | Implemented |
+| COD order flow and order tracking | Implemented |
+| Razorpay online payment | Test Mode only |
+| Live payment collection / production dispatch | Not implemented |
+
+## AI usage log
+
+The deployed chat uses Groq with `openai/gpt-oss-20b`. The model interprets user requests and may invoke `search_restaurants`, `get_restaurant_menu`, `get_cart`, and `prepare_cart_addition`. The latter creates a proposal only. Direct cart mutation is not exposed in the chat tool allow-list; the user confirms the proposed addition in the frontend, which calls the authenticated cart API. The MCP server also registers `add_to_cart`, `update_cart_item`, and `remove_cart_item`.
+
+## API and MCP contracts
+
+The Express API mounts `/api/restaurants`, `/api/cart`, `/api/ai`, `/api/orders`, and `/mcp`. Key routes include `GET /api/restaurants`, `GET /api/restaurants/:id/menu`, `POST /api/ai/chat`, cart item operations, `POST /api/orders/quote`, `POST /api/orders/cod`, `POST /api/orders/razorpay/create`, `POST /api/orders/razorpay/verify`, order history/tracking, and `POST /api/orders/:orderId/demo/advance`. See [ARCHITECTURE.md](./ARCHITECTURE.md) for the complete route table and data model.
+
+## Test login
+
+No shared test username or password is published. Create an account through the application's Neon Auth sign-up flow using credentials you control. Do not commit personal credentials; if evaluator access needs a shared account, provide it only through the submission platform's private channel.
+
+## Environment templates
+
+Copy `backend/.env.example` to `backend/.env` and `frontend/.env.example` to `frontend/.env`, then configure your own values. Never commit real `.env` files or secrets.
+
 ## Run locally
 
 ### Prerequisites
@@ -148,7 +177,7 @@ cd twiggy-genie
 
 ### 2. Configure environment variables
 
-Configure the backend and frontend environment variables in their respective project directories. The backend needs database connectivity, authentication configuration, Groq credentials, and (if testing payments) Razorpay Test Mode credentials. The frontend needs the deployed or local backend API URL and its Neon Auth configuration.
+Copy the environment templates described above and configure the required values for your own Neon, Groq, and (optionally) Razorpay Test Mode projects. The backend needs database connectivity, authentication configuration, Groq credentials, and (if testing payments) Razorpay Test Mode credentials. The frontend needs the deployed or local backend API URL and its Neon Auth configuration.
 
 Use the variable names expected by the project configuration. Do not put secret values in source files or commit environment files.
 
