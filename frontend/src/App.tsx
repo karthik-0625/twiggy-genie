@@ -1,5 +1,6 @@
 
 import { useEffect, useMemo, useState } from "react";
+import { restaurantPhotos } from "./data/restaurantPhotos";
 import AuthPanel from "./components/AuthPanel";
 import { authClient } from "./lib/auth";
 import {
@@ -75,30 +76,8 @@ const categories = [
   "Desserts",
 ];
 
-// 120 restaurants use 120 stable, distinct food photographs.
-// Foodish provides static photo files by category; the restaurant ID selects
-// one fixed image, so city changes and refreshes never reshuffle the photos.
-const foodPhotoCategories = [
-  "biryani",
-  "burger",
-  "butter-chicken",
-  "dessert",
-  "dosa",
-  "idly",
-  "pasta",
-  "pizza",
-  "rice",
-  "samosa",
-] as const;
-
 function restaurantImage(restaurantId: string) {
-  const match = restaurantId.match(/(\\d+)$/);
-  const restaurantNumber = match ? Number(match[1]) : 1;
-  const safeNumber = Math.max(1, Math.min(120, restaurantNumber));
-  const zeroBased = safeNumber - 1;
-  const category = foodPhotoCategories[zeroBased % foodPhotoCategories.length];
-  const photoNumber = Math.floor(zeroBased / foodPhotoCategories.length) + 1;
-  return `https://foodish-api.com/images/${category}/${category}${photoNumber}.jpg`;
+  return restaurantPhotos[restaurantId] ?? restaurantPhotos.R001;
 }
 
 function formatINR(value: string | number) {
