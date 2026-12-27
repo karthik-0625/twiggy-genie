@@ -75,43 +75,26 @@ const categories = [
   "Desserts",
 ];
 
-// Curated, distinct food photographs. Each restaurant in a city receives
-// one stable photo based on its position in that city's complete API result.
-const restaurantPhotos = [
-  "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=1000&q=85",
-  "https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?auto=format&fit=crop&w=1000&q=85",
-  "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=1000&q=85",
-  "https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&w=1000&q=85",
-  "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=1000&q=85",
-  "https://images.unsplash.com/photo-1540189549336-e6e99c3679fe?auto=format&fit=crop&w=1000&q=85",
-  "https://images.unsplash.com/photo-1569718212165-3a8278d5f624?auto=format&fit=crop&w=1000&q=85",
-  "https://images.unsplash.com/photo-1559847844-5315695dadae?auto=format&fit=crop&w=1000&q=85",
-  "https://images.unsplash.com/photo-1565299507177-b0ac66763828?auto=format&fit=crop&w=1000&q=85",
-  "https://images.unsplash.com/photo-1552566626-52f8b828add9?auto=format&fit=crop&w=1000&q=85",
-  "https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=1000&q=85",
-  "https://images.unsplash.com/photo-1498837167922-ddd27525d352?auto=format&fit=crop&w=1000&q=85",
-  "https://images.unsplash.com/photo-1513104890138-7c749659a591?auto=format&fit=crop&w=1000&q=85",
-  "https://images.unsplash.com/photo-1476224203421-9ac39bcb3327?auto=format&fit=crop&w=1000&q=85",
-  "https://images.unsplash.com/photo-1547592180-85f173990554?auto=format&fit=crop&w=1000&q=85",
-  "https://images.unsplash.com/photo-1515003197210-e0cd7184f8b6?auto=format&fit=crop&w=1000&q=85",
-  "https://images.unsplash.com/photo-1505576399273-565b52d4ac71?auto=format&fit=crop&w=1000&q=85",
-  "https://images.unsplash.com/photo-1547592180-5d4f6b3f2f5f?auto=format&fit=crop&w=1000&q=85",
-  "https://images.unsplash.com/photo-1547592166-23ac45744acd?auto=format&fit=crop&w=1000&q=85",
-  "https://images.unsplash.com/photo-1490645935967-10de6ba17061?auto=format&fit=crop&w=1000&q=85",
-  "https://images.unsplash.com/photo-1525351484163-7529414344d8?auto=format&fit=crop&w=1000&q=85",
-  "https://images.unsplash.com/photo-1506084868230-bb9d95c24759?auto=format&fit=crop&w=1000&q=85",
-  "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=1000&q=85",
-  "https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=1000&q=85",
-  "https://images.unsplash.com/photo-1482049016688-2d3e1b311543?auto=format&fit=crop&w=1000&q=85",
-  "https://images.unsplash.com/photo-1529042410759-befb1204b468?auto=format&fit=crop&w=1000&q=85",
-  "https://images.unsplash.com/photo-1534939561126-855b8675edd7?auto=format&fit=crop&w=1000&q=85",
-  "https://images.unsplash.com/photo-1547592180-8f3d5b2f6f3c?auto=format&fit=crop&w=1000&q=85",
-  "https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&w=1000&q=85&crop=entropy",
-  "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=1000&q=85&sat=-20",
+// Self-contained restaurant artwork: no third-party image host is required.
+// Each restaurant gets a stable, distinct illustration based on its database order.
+const restaurantPalettes = [
+  ["#fff1d6", "#e8a04b"], ["#e8f3e7", "#5e9b69"],
+  ["#fce7e2", "#d96f56"], ["#e8edfb", "#637dbb"],
+  ["#f5e8f4", "#a36b9b"], ["#e4f3f2", "#4d9991"],
+  ["#fff0dc", "#d58b3d"], ["#e9e5fb", "#8171b8"],
 ];
 
-function restaurantImage(index: number) {
-  return restaurantPhotos[index] ?? null;
+function restaurantImage(index: number, cuisine: string) {
+  const [light, deep] = restaurantPalettes[index % restaurantPalettes.length];
+  const symbols: Record<string, string> = {
+    "Biryani": "🍛", "South Indian": "🥘", "North Indian": "🍲",
+    "Seafood": "🦐", "Chinese": "🥡", "Fast Food": "🍔",
+    "Desserts": "🍰", "Healthy": "🥗", "Street Food": "🌮",
+  };
+  const symbol = symbols[cuisine] ?? "🍽️";
+  const label = cuisine.replace(/&/g, "and").replace(/[<>]/g, "");
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="600" viewBox="0 0 1000 600"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="${light}"/><stop offset="1" stop-color="${deep}"/></linearGradient><radialGradient id="plate"><stop stop-color="#fff" stop-opacity=".98"/><stop offset="1" stop-color="#fff" stop-opacity=".68"/></radialGradient></defs><rect width="1000" height="600" fill="url(#g)"/><circle cx="500" cy="270" r="205" fill="url(#plate)" opacity=".9"/><circle cx="500" cy="270" r="160" fill="#fff" opacity=".55"/><text x="500" y="340" text-anchor="middle" font-size="210">${symbol}</text><text x="500" y="535" text-anchor="middle" font-family="Arial,sans-serif" font-size="42" font-weight="700" fill="#3c3028">${label}</text></svg>`;
+  return `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`;
 }
 
 function formatINR(value: string | number) {
@@ -1128,7 +1111,7 @@ setOrdersTotalPages(1);
                     <div className="restaurant-art">
                       <img
                         className="restaurant-photo"
-                        src={restaurantImage(restaurants.findIndex((item) => item.id === restaurant.id)) ?? ""}
+                        src={restaurantImage(restaurants.findIndex((item) => item.id === restaurant.id), restaurant.cuisine)}
                         alt={`${restaurant.name} food`}
                         loading="eager"
                         decoding="async"
