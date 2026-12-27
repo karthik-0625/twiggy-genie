@@ -15,13 +15,16 @@ async function request<T>(
   }
 
   if (requiresAuth) {
-    const { data, error } = await authClient.token();
+    // Neon Managed Auth exposes the short-lived API JWT on the session.
+    // getSession() also refreshes/reads the cross-origin cookie-backed session.
+    const { data, error } = await authClient.getSession();
+    const token = data?.session?.token;
 
-    if (error || !data?.token) {
-      throw new Error("Please sign in to access your cart.");
+    if (error || !token) {
+      throw new Error("Your sign-in session could not be verified. Please sign in again.");
     }
 
-    headers.set("Authorization", `Bearer ${data.token}`);
+    headers.set("Authorization", `Bearer ${token}`);
   }
 
   const response = await fetch(`${API_URL}${path}`, {
